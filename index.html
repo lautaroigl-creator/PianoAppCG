@@ -214,9 +214,18 @@ main{min-height:660px}
 #themeReset{min-width:26px;height:26px;padding:0 7px;font-size:.74rem;border:1px solid var(--stroke-strong);border-radius:7px;color:var(--quiet)}
 #themeReset:hover{color:var(--fg)}
 @media(max-width:460px){#themeBtn{min-width:38px}#themePanel{top:auto;bottom:10px;right:10px;width:min(248px,calc(100vw - 20px))}}
+
+#staffBtn svg{width:20px;height:20px}
+#staffBtn[aria-pressed=true]{background:var(--purple-soft);color:var(--purple);border-color:var(--purple-border)}
+.staffWrap{position:relative;flex:none;height:clamp(108px,19vh,148px);border-bottom:1px solid var(--stroke);background:var(--bg-deep);overflow:hidden}
+.staffWrap[hidden]{display:none}
+#staffCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+@media(max-height:560px) and (orientation:landscape){.staffWrap{height:clamp(76px,22vh,96px)}}
+@media(max-width:735px){.staffWrap{height:clamp(98px,17vh,126px)}}
 </style><link rel="icon" href="data:,"></head>
 <body>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+<symbol id="staffIcon" viewBox="0 0 24 24"><path d="M3 6h18M3 10h18M3 14h18M3 18h18" stroke-width="1.4"/><circle cx="10.5" cy="14" r="2.2" fill="currentColor" stroke="none"/><path d="M12.5 14V5.5l4-1.5v3" stroke-width="1.6"/></symbol>
 <symbol id="palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4a4.6 4.6 0 0 0 0-9.2H12z"/><circle cx="7.5" cy="11.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="10.5" cy="7.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="15.5" cy="7.8" r="1.1" fill="currentColor" stroke="none"/></symbol>
 <symbol id="bulb" viewBox="0 0 24 24"><path d="M9 17v-1.5c0-2-3.5-3-3.5-7a6.5 6.5 0 1 1 13 0c0 4-3.5 5-3.5 7V17zM10 21h4"/></symbol>
 <symbol id="audio" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/></symbol>
@@ -235,6 +244,7 @@ main{min-height:660px}
 <div class="options">
 <button id="midi" aria-haspopup="dialog" title="Conectar el Casio por USB">MIDI</button>
 <div class="select"><select id="parts" aria-label="Ir a una sección"></select><svg><path d="m4 7 6 6 6-6"/></svg></div>
+<button id="staffBtn" aria-pressed="true" aria-controls="staffWrap" title="Mostrar u ocultar pentagrama" aria-label="Mostrar u ocultar pentagrama"><svg><use href="#staffIcon"/></svg></button>
 <button id="loop" aria-pressed="false" title="Repetir sección" aria-label="Repetir sección"><svg><use href="#repeat"/></svg></button>
 <button id="themeBtn" aria-expanded="false" aria-controls="themePanel" title="Cambiar colores" aria-label="Cambiar colores"><svg><use href="#palette"/></svg></button>
 <button id="full" title="Pantalla completa" aria-label="Pantalla completa"><svg><use href="#expand"/></svg></button>
@@ -258,6 +268,7 @@ main{min-height:660px}
 <button id="quickBothR" title="Derecha · Luces y sonido" aria-label="Derecha, luces y sonido"><svg><use href="#bulb"/></svg><svg><use href="#audio"/></svg></button>
 </div></div>
 </div></div>
+<div class="staffWrap" id="staffWrap"><canvas id="staffCanvas" aria-label="Pentagrama clásico sincronizado"></canvas></div>
 <div class="stage"><canvas id="roll" aria-label="Notas descendentes con nombre y teclado de piano"></canvas></div>
 </section>
 <div class="timeline">
@@ -1129,6 +1140,7 @@ function toggle(force){
   icon('play',playing?'pauseIcon':'playIcon',playing?'Pausar':'Reproducir')
   reset(x);cancelAnimationFrame(frame)
   if(playing)frame=requestAnimationFrame(tick)
+  syncWakeLock()
 }
 function tick(){
   if(!playing)return
@@ -1205,9 +1217,32 @@ for(const [i,id] of ['left','right'].entries())$(id).onclick=()=>{
   else if(playing)reset(clock())
   draw()
 }
+let wakeLock=null,wakePending=false
+const isFull=()=>!!(document.fullscreenElement||document.body.classList.contains('wide'))
+async function syncWakeLock(){
+  const want=playing&&isFull()&&document.visibilityState==='visible'
+  if(!('wakeLock' in navigator))return
+  if(!want){
+    if(wakeLock){const wl=wakeLock;wakeLock=null;try{await wl.release()}catch{}}
+    return
+  }
+  if(wakeLock||wakePending)return
+  wakePending=true
+  try{
+    const wl=await navigator.wakeLock.request('screen')
+    if(!playing||!isFull()||document.visibilityState!=='visible'){
+      try{await wl.release()}catch{}
+    }else{
+      wakeLock=wl
+      wl.addEventListener('release',()=>{if(wakeLock===wl)wakeLock=null})
+    }
+  }catch{}finally{wakePending=false}
+}
+document.addEventListener('visibilitychange',syncWakeLock)
 function fullIcon(){
-  const on=document.fullscreenElement||document.body.classList.contains('wide')
+  const on=isFull()
   icon('full',on?'shrink':'expand',on?'Salir de pantalla completa':'Pantalla completa')
+  syncWakeLock()
 }
 $('full').onclick=async()=>{
   if(document.fullscreenElement)await document.exitFullscreen()
@@ -1337,6 +1372,7 @@ function draw(){
     c.shadowColor=colors[hand];c.shadowBlur=14
     rect(k.x-k.w*.48,Y-3,k.w*.96,4,2,colors[hand]);c.shadowBlur=0
   }
+  if(typeof staffView!=='undefined')staffView.draw()
 }
 
 const themeVars={rollTop:'#15161d',rollBot:'#1b1d27',laneDark:'#05061330',laneOct:'#ffffff20',laneLine:'#ffffff09',gridSoft:'#ffffff0b',gridBeat:'#ffffff1b',barNum:'#818393',leftDark:'#48cda9',rightDark:'#ac8ff5',leftFg:'#11151d',rightFg:'#171421',fadeTop:'#15161da8',fadeZero:'#15161d00',keyTray:'#0c0d14',keyLine:'#afa0f3'}
@@ -1496,7 +1532,276 @@ const themeManager=(()=>{
   }
   return {init}
 })()
+
+const staffView=(()=>{
+  const STORE='piano-staff-v1'
+  const wrap=$('staffWrap'),cv=$('staffCanvas'),cx=cv.getContext('2d'),btn=$('staffBtn')
+  const DIA=[0,0,1,1,2,3,3,4,4,5,5,6]
+  const SHARP=[0,1,0,1,0,0,1,0,1,0,1,0]
+  const stepOf=p=>Math.floor(p/12)*7+DIA[p%12]
+  let visible=true,SW=0,SH=0
+  try{const v=localStorage.getItem(STORE);if(v==='0')visible=false}catch{}
+  function resizeStaff(){
+    if(wrap.hidden)return
+    SW=cv.clientWidth;SH=cv.clientHeight
+    if(!SW||!SH)return
+    const dpr=Math.min(devicePixelRatio||1,2.5)
+    cv.width=Math.round(SW*dpr);cv.height=Math.round(SH*dpr)
+    cx.setTransform(dpr,0,0,dpr,0,0)
+    drawStaff()
+  }
+  function setVisible(on,save=true){
+    visible=!!on
+    wrap.hidden=!visible
+    btn.setAttribute('aria-pressed',visible)
+    btn.title=visible?'Ocultar pentagrama':'Mostrar pentagrama'
+    if(save)try{localStorage.setItem(STORE,visible?'1':'0')}catch{}
+    if(visible)resizeStaff()
+    // ResizeObserver updates #roll automatically, call resize() immediately for crisp frame
+    resize()
+  }
+  function drawTrebleClef(x,botY,g){
+    cx.save()
+    cx.translate(x,botY-g)
+    cx.scale(g/9.5,g/9.5)
+    cx.beginPath()
+    cx.moveTo(-2,16)
+    cx.bezierCurveTo(-9,16,-10,26,-3,28)
+    cx.bezierCurveTo(3,30,7,23,4,15)
+    cx.bezierCurveTo(2,8,-2,-10,2,-28)
+    cx.bezierCurveTo(4,-37,10,-35,9,-27)
+    cx.bezierCurveTo(8,-18,-4,-10,-7,2)
+    cx.bezierCurveTo(-11,16,9,17,11,5)
+    cx.bezierCurveTo(12,-5,2,-10,-3,-3)
+    cx.bezierCurveTo(-7,3,-2,10,3,8)
+    cx.stroke()
+    cx.restore()
+  }
+  function drawBassClef(x,topY,g){
+    cx.save()
+    cx.translate(x,topY+g)
+    cx.beginPath()
+    cx.arc(-g*.42,-g*.08,g*.36,0,Math.PI*2)
+    cx.fill()
+    cx.beginPath()
+    cx.moveTo(-g*.68,-g*.05)
+    cx.bezierCurveTo(-g*.68,-g*1.35,g*1.12,-g*1.22,g*1.05,g*.18)
+    cx.bezierCurveTo(g*.98,g*1.45,-g*.22,g*2.18,-g*.9,g*2.55)
+    cx.stroke()
+    cx.beginPath()
+    cx.arc(g*1.48,-g*.5,g*.18,0,Math.PI*2)
+    cx.arc(g*1.48,g*.5,g*.18,0,Math.PI*2)
+    cx.fill()
+    cx.restore()
+  }
+  function drawStaff(){
+    if(!visible||!SW||!SH)return
+    const light=document.documentElement.style.colorScheme==='light'
+    cx.clearRect(0,0,SW,SH)
+    cx.fillStyle=themeVars.rollTop
+    cx.fillRect(0,0,SW,SH)
+
+    // Vertical grand staff geometry (fits compactly with ledger room)
+    const g=clamp(SH/16.2,4.8,9.2)
+    const halfStep=g/2
+    const trebleTop=SH*.5-g*5.25
+    const trebleBot=trebleTop+g*4
+    const bassTop=trebleBot+g*2.5
+    const bassBot=bassTop+g*4
+    // Reference steps: Treble bottom line = E4 (37), Bass top line = A3 (33)
+    const yFor=(step,hand)=>hand===1?trebleBot-(step-37)*halfStep:bassTop+(33-step)*halfStep
+
+    const leftPad=clamp(SW*.014,8,16)
+    const clefArea=clamp(g*7.8,44,68)
+    const playX=clamp(leftPad+clefArea+(SW>520?34:18),78,Math.min(185,SW*.24))
+    const beatsAhead=SW<520?4.8:SW<860?6.8:8.6
+    const beatsBehind=1.2
+    const pxPerBeat=(SW-playX-12)/beatsAhead
+    const xFor=beat=>playX+(beat-pos)*pxPerBeat
+
+    // Staff lines
+    const staffStroke=light?'rgba(20,24,36,.24)':'rgba(255,255,255,.19)'
+    cx.strokeStyle=staffStroke
+    cx.lineWidth=1
+    cx.beginPath()
+    for(let i=0;i<5;i++){
+      const yt=Math.round(trebleTop+i*g)+.5
+      const yb=Math.round(bassTop+i*g)+.5
+      cx.moveTo(leftPad,yt);cx.lineTo(SW-6,yt)
+      cx.moveTo(leftPad,yb);cx.lineTo(SW-6,yb)
+    }
+    cx.stroke()
+
+    // Measure bars & beat dividers scrolling across window
+    const minBeat=pos-beatsBehind,maxBeat=pos+beatsAhead+1
+    cx.save()
+    cx.beginPath();cx.rect(playX-pxPerBeat*beatsBehind,0,SW,SH);cx.clip()
+    for(let i=Math.floor(minBeat-1.75);i<=Math.ceil(maxBeat);i++){
+      const beat=i+1.75
+      if(beat<minBeat||beat>maxBeat)continue
+      const x=Math.round(xFor(beat))+.5
+      if(x<leftPad+clefArea*.6)continue
+      const isBar=i>=0&&i%2===0
+      cx.strokeStyle=isBar?(light?'rgba(20,24,36,.28)':'rgba(255,255,255,.22)'):(light?'rgba(20,24,36,.07)':'rgba(255,255,255,.06)')
+      cx.lineWidth=isBar?1.15:.8
+      cx.beginPath()
+      if(isBar){cx.moveTo(x,trebleTop);cx.lineTo(x,bassBot)}
+      else{cx.moveTo(x,trebleTop);cx.lineTo(x,trebleBot);cx.moveTo(x,bassTop);cx.lineTo(x,bassBot)}
+      cx.stroke()
+      if(isBar&&bars[i/2]){
+        cx.fillStyle=themeVars.barNum
+        cx.font='600 '+Math.max(9,Math.round(g*1.25))+'px "Segoe UI",sans-serif'
+        cx.textAlign='left';cx.textBaseline='bottom'
+        cx.fillText(bars[i/2].n,x+3,trebleTop-2)
+      }
+    }
+
+    // Group simultaneous notes per hand for clean 2nd-interval offsets
+    const visibleNotes=[]
+    for(const n of notes){
+      if(n.start>maxBeat)break
+      if(n.end<minBeat)continue
+      if(loop&&n.start>=to)continue
+      visibleNotes.push(n)
+    }
+    const rx=clamp(g*.66,3.4,5.9),ry=clamp(g*.46,2.5,4.2)
+
+    // Draw notes (inactive/upcoming first, then currently sounding on top)
+    for(const pass of [0,1]){
+      for(const n of visibleNotes){
+        const isActive=n.start<=pos&&n.end>pos&&enabled[n.hand]
+        if((pass===1)!==isActive)continue
+        const step=stepOf(n.p),y=yFor(step,n.hand),x=xFor(n.start)
+        if(x<leftPad+clefArea*.5||x>SW+24)continue
+        const col=colors[n.hand]
+        const alpha=!enabled[n.hand]?.14:isActive?1:n.end<=pos?.28:.68
+        const tailEnd=Math.min(xFor(n.end),SW)
+
+        cx.save()
+        cx.globalAlpha=alpha
+
+        // Ledger lines
+        cx.strokeStyle=isActive?col:(light?'rgba(20,24,36,.42)':'rgba(255,255,255,.35)')
+        cx.lineWidth=1
+        cx.beginPath()
+        if(n.hand===1){
+          if(step<=35)for(let s=35;s>=step;s-=2){const ly=Math.round(yFor(s,1))+.5;cx.moveTo(x-rx-2.5,ly);cx.lineTo(x+rx+2.5,ly)}
+          if(step>=47)for(let s=47;s<=step;s+=2){const ly=Math.round(yFor(s,1))+.5;cx.moveTo(x-rx-2.5,ly);cx.lineTo(x+rx+2.5,ly)}
+        }else{
+          if(step<=23)for(let s=23;s>=step;s-=2){const ly=Math.round(yFor(s,0))+.5;cx.moveTo(x-rx-2.5,ly);cx.lineTo(x+rx+2.5,ly)}
+          if(step>=35)for(let s=35;s<=step;s+=2){const ly=Math.round(yFor(s,0))+.5;cx.moveTo(x-rx-2.5,ly);cx.lineTo(x+rx+2.5,ly)}
+        }
+        cx.stroke()
+
+        // Subtle duration bar to show note length cleanly without complex beaming
+        if(tailEnd-x>rx*1.4){
+          cx.fillStyle=col
+          cx.globalAlpha=alpha*(isActive?.34:.19)
+          cx.beginPath()
+          cx.roundRect(x,y-ry*.48,Math.max(0,tailEnd-x-1),ry*.96,ry*.48)
+          cx.fill()
+          cx.globalAlpha=alpha
+        }
+
+        // Sharp accidental
+        if(SHARP[n.p%12]){
+          cx.fillStyle=isActive?col:(light?'#262936':'#d8dae6')
+          cx.font='700 '+Math.max(10,Math.round(g*1.45))+'px "Segoe UI",sans-serif'
+          cx.textAlign='right';cx.textBaseline='middle'
+          cx.fillText('♯',x-rx-1.2,y+.5)
+        }
+
+        // Stem
+        const up=n.hand===1?step<41:step<29
+        const stemLen=g*2.55
+        cx.strokeStyle=col
+        cx.lineWidth=isActive?1.7:1.25
+        cx.beginPath()
+        if(up){cx.moveTo(x+rx*.88,y);cx.lineTo(x+rx*.88,y-stemLen)}
+        else{cx.moveTo(x-rx*.88,y);cx.lineTo(x-rx*.88,y+stemLen)}
+        cx.stroke()
+
+        // Notehead
+        if(isActive){cx.shadowColor=col;cx.shadowBlur=10}
+        cx.fillStyle=col
+        cx.beginPath()
+        cx.ellipse(x,y,isActive?rx*1.12:rx,isActive?ry*1.12:ry,-.32,0,Math.PI*2)
+        cx.fill()
+        if(isActive){
+          cx.shadowBlur=0
+          cx.strokeStyle=light?'#111':'#fff'
+          cx.lineWidth=1.1
+          cx.stroke()
+        }
+        cx.restore()
+      }
+    }
+    cx.restore()
+
+    // Left clef mask so scrolled notes disappear cleanly behind the clefs
+    const maskGrad=cx.createLinearGradient(0,0,leftPad+clefArea+28,0)
+    maskGrad.addColorStop(0,themeVars.rollTop)
+    maskGrad.addColorStop(.82,themeVars.rollTop)
+    maskGrad.addColorStop(1,'rgba(0,0,0,0)')
+    cx.fillStyle=maskGrad
+    cx.fillRect(0,0,leftPad+clefArea+28,SH)
+
+    // Re-draw left portion of staff lines cleanly over mask
+    cx.strokeStyle=staffStroke
+    cx.lineWidth=1
+    cx.beginPath()
+    for(let i=0;i<5;i++){
+      const yt=Math.round(trebleTop+i*g)+.5
+      const yb=Math.round(bassTop+i*g)+.5
+      cx.moveTo(leftPad,yt);cx.lineTo(leftPad+clefArea+10,yt)
+      cx.moveTo(leftPad,yb);cx.lineTo(leftPad+clefArea+10,yb)
+    }
+    cx.stroke()
+
+    // Left grand-staff bracket
+    const fgSoft=light?'rgba(20,24,36,.78)':'rgba(244,244,249,.82)'
+    cx.strokeStyle=fgSoft
+    cx.lineWidth=2
+    cx.beginPath()
+    cx.moveTo(leftPad+.5,trebleTop-.5);cx.lineTo(leftPad+.5,bassBot+.5)
+    cx.stroke()
+
+    // Clefs
+    cx.strokeStyle=colors[1];cx.fillStyle=colors[1];cx.lineWidth=Math.max(1.4,g*.22);cx.lineCap='round';cx.lineJoin='round'
+    drawTrebleClef(leftPad+g*2.15,trebleBot,g)
+    cx.strokeStyle=colors[0];cx.fillStyle=colors[0];cx.lineWidth=Math.max(1.4,g*.22)
+    drawBassClef(leftPad+g*2.15,bassTop,g)
+
+    // 2/4 Time signature
+    cx.fillStyle=fgSoft
+    cx.font='700 '+Math.max(10,Math.round(g*1.95))+'px Georgia,serif'
+    cx.textAlign='center';cx.textBaseline='middle'
+    const tsX=leftPad+g*4.9
+    cx.fillText('2',tsX,trebleTop+g)
+    cx.fillText('4',tsX,trebleTop+g*3)
+    cx.fillText('2',tsX,bassTop+g)
+    cx.fillText('4',tsX,bassTop+g*3)
+
+    // Playhead cursor line
+    cx.save()
+    cx.strokeStyle=colors[1]
+    cx.globalAlpha=.85
+    cx.lineWidth=1.8
+    cx.beginPath()
+    cx.moveTo(Math.round(playX)+.5,trebleTop-g*.7)
+    cx.lineTo(Math.round(playX)+.5,bassBot+g*.7)
+    cx.stroke()
+    cx.restore()
+  }
+  function init(){
+    btn.onclick=()=>setVisible(!visible,true)
+    new ResizeObserver(resizeStaff).observe(wrap)
+    setVisible(visible,false)
+  }
+  return {init,draw:drawStaff}
+})()
 themeManager.init()
+staffView.init()
 midiGuide.init()
 new ResizeObserver(resize).observe(canvas);resize()
 canvas.onpointerdown=e=>{

@@ -1220,7 +1220,7 @@ for(const [i,id] of ['left','right'].entries())$(id).onclick=()=>{
 let wakeLock=null,wakePending=false
 const isFull=()=>!!(document.fullscreenElement||document.body.classList.contains('wide'))
 async function syncWakeLock(){
-  const want=playing&&isFull()&&document.visibilityState==='visible'
+  const want=isFull()&&document.visibilityState==='visible'
   if(!('wakeLock' in navigator))return
   if(!want){
     if(wakeLock){const wl=wakeLock;wakeLock=null;try{await wl.release()}catch{}}
@@ -1230,7 +1230,7 @@ async function syncWakeLock(){
   wakePending=true
   try{
     const wl=await navigator.wakeLock.request('screen')
-    if(!playing||!isFull()||document.visibilityState!=='visible'){
+    if(!isFull()||document.visibilityState!=='visible'){
       try{await wl.release()}catch{}
     }else{
       wakeLock=wl

@@ -863,21 +863,26 @@ const midiGuide=(()=>{
   function sync(rebuild=false){
     if(!out)return
     if(rebuild)compile()
-    if(!playing){stop();return}
     if(testTimer)stop()
     if(!out)return
-    const x=clock(),time=now(),active=new Map()
+    const x=playing?clock():pos,time=now(),active=new Map()
+    const limit=loop?to:duration
     next=0
-    while(next<events.length&&events[next].beat<=x+1e-8){
-      const e=events[next++]
-      if(e.on)active.set(e.key,e.vel);else active.delete(e.key)
+    if(!loop||x<limit-1e-8){
+      const lightCh=!playing?new Set(routedChannels().filter((_,i)=>modes[i]!=='audio')):null
+      while(next<events.length&&events[next].beat<=x+1e-8){
+        const e=events[next++]
+        if(e.on){
+          if(!lightCh||lightCh.has(e.key>>7))active.set(e.key,e.vel)
+        }else active.delete(e.key)
+      }
     }
     try{
       cancelPending()
-      const at=time+Math.max(0,anchor-ctx.currentTime)*1000
+      const at=playing?time+Math.max(0,anchor-ctx.currentTime)*1000:time
       for(const k of held)if(!active.has(k))send(k,false,time)
       for(const [k,v] of active)if(!held.has(k))send(k,true,at,v)
-      pump(x,bps(),loop?to:duration)
+      if(playing)pump(x,bps(),limit)
     }catch(error){lost(error)}
   }
   function list(){
@@ -1118,7 +1123,6 @@ function schedule(){
   }
 }
 function reset(x,startTime){
-  midiGuide.stop()
   stopSound();origin=pos=clamp(x,0,duration)
   if(playing){
     anchor=startTime??ctx.currentTime+.018
@@ -1127,6 +1131,8 @@ function reset(x,startTime){
     index=notes.findIndex(n=>n.end>pos+.0001)
     if(index<0)index=notes.length
     schedule()
+  }else{
+    midiGuide.sync()
   }
   draw()
 }

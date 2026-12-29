@@ -222,6 +222,24 @@ main{min-height:660px}
 #staffCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 @media(max-height:560px) and (orientation:landscape){.staffWrap{height:clamp(76px,22vh,96px)}}
 @media(max-width:735px){.staffWrap{height:clamp(98px,17vh,126px)}}
+.brand,.brand>div{min-width:0}
+.brand{margin-right:12px}
+.brand h1{position:relative;width:fit-content;max-width:100%;border-radius:7px}
+.songDisplay{display:flex;align-items:center;gap:9px;max-width:100%;padding:3px 0}
+.songDisplay b{font:inherit;letter-spacing:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.songDisplay svg{width:18px;height:18px;stroke:var(--purple);stroke-width:2.4;fill:none;flex:none}
+#songChoice{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;padding:0;min-width:0;cursor:pointer}
+#songChoice option{background:var(--card);color:var(--fg);font-size:1rem}
+.brand h1:hover{color:var(--purple)}
+.brand h1:focus-within{outline:2px solid var(--purple);outline-offset:3px}
+#tutorial[hidden],#scoreInfo[hidden]{display:none}
+#scoreInfo{font-size:.84rem;color:var(--quiet)}
+.hands .handStrip b{font:inherit}
+#tabRight,#tabLeft{white-space:nowrap}
+@media(max-width:735px){.brand{max-width:100%;margin-right:0}.songDisplay{gap:5px}}
+@media(max-height:560px) and (orientation:landscape){.brand{flex:1}.songDisplay svg{display:block!important;width:14px;height:14px}}
+@media(max-width:890px){#scoreInfo{font-size:.77rem}}
+
 </style><link rel="icon" href="data:,"></head>
 <body>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg">
@@ -240,7 +258,7 @@ main{min-height:660px}
 </svg>
 <main>
 <header>
-<div class="brand"><svg viewBox="0 0 48 48" width="48" height="48"><rect width="48" height="48" rx="13" style="fill:var(--purple)"/><g style="fill:var(--bg)"><rect x="10" y="15" width="5" height="21" rx="2"/><rect x="18" y="10" width="5" height="26" rx="2"/><rect x="26" y="19" width="5" height="17" rx="2"/><rect x="34" y="12" width="5" height="24" rx="2"/></g></svg><div><h1>Canción de dos por tres</h1><span>Charly García</span></div></div>
+<div class="brand"><svg viewBox="0 0 48 48" width="48" height="48"><rect width="48" height="48" rx="13" style="fill:var(--purple)"/><g style="fill:var(--bg)"><rect x="10" y="15" width="5" height="21" rx="2"/><rect x="18" y="10" width="5" height="26" rx="2"/><rect x="26" y="19" width="5" height="17" rx="2"/><rect x="34" y="12" width="5" height="24" rx="2"/></g></svg><div><h1><div class="songDisplay" aria-hidden="true"><b id="songTitle">Canción de dos por tres</b><svg viewBox="0 0 20 20"><path d="m4 7 6 6 6-6"/></svg></div><select id="songChoice" aria-label="Elegir canción" title="Elegir canción"><option value="0">Canción de dos por tres · Charly García</option><option value="1">Dancing on the Ceiling · Chet Baker</option></select></h1><span id="artist">Charly García</span></div></div>
 <div class="options">
 <button id="midi" aria-haspopup="dialog" title="Conectar el Casio por USB">MIDI</button>
 <div class="select"><select id="parts" aria-label="Ir a una sección"></select><svg><path d="m4 7 6 6 6-6"/></svg></div>
@@ -254,15 +272,15 @@ main{min-height:660px}
 <div class="measure"><strong id="chord"></strong><span id="bar"></span></div>
 <div class="hands">
 <div class="handStrip left">
-<button class="left" id="left" aria-pressed="true" title="Activar o silenciar mano izquierda"><i></i>Izquierda<span id="ln"></span></button>
-<div class="shortcuts" role="group" aria-label="MIDI de mano izquierda">
+<button class="left" id="left" aria-pressed="true" title="Activar o silenciar mano izquierda"><i></i><b id="labelL">Izquierda</b><span id="ln"></span></button>
+<div class="shortcuts" role="group" id="groupL" aria-label="MIDI de mano izquierda">
 <button id="quickQuietL" title="Izquierda · Solo luces" aria-label="Izquierda, solo luces"><svg><use href="#bulb"/></svg></button>
 <button id="quickAudioL" title="Izquierda · Solo sonido" aria-label="Izquierda, solo sonido"><svg><use href="#audio"/></svg></button>
 <button id="quickBothL" title="Izquierda · Luces y sonido" aria-label="Izquierda, luces y sonido"><svg><use href="#bulb"/></svg><svg><use href="#audio"/></svg></button>
 </div></div>
 <div class="handStrip right">
-<button class="right" id="right" aria-pressed="true" title="Activar o silenciar mano derecha"><i></i>Derecha<span id="rn"></span></button>
-<div class="shortcuts" role="group" aria-label="MIDI de mano derecha">
+<button class="right" id="right" aria-pressed="true" title="Activar o silenciar mano derecha"><i></i><b id="labelR">Derecha</b><span id="rn"></span></button>
+<div class="shortcuts" role="group" id="groupR" aria-label="MIDI de mano derecha">
 <button id="quickQuietR" title="Derecha · Solo luces" aria-label="Derecha, solo luces"><svg><use href="#bulb"/></svg></button>
 <button id="quickAudioR" title="Derecha · Solo sonido" aria-label="Derecha, solo sonido"><svg><use href="#audio"/></svg></button>
 <button id="quickBothR" title="Derecha · Luces y sonido" aria-label="Derecha, luces y sonido"><svg><use href="#bulb"/></svg><svg><use href="#audio"/></svg></button>
@@ -283,7 +301,7 @@ main{min-height:660px}
 </div>
 <div class="controls">
 <div class="mixer">
-<div class="volume"><button id="mute" aria-label="Silenciar piano" title="Silenciar piano"><svg><use href="#audio"/></svg>Piano</button><input type="range" id="volume" min="0" max="100" value="78" aria-label="Volumen del piano"></div>
+<div class="volume"><button id="mute" aria-label="Silenciar piano" title="Silenciar piano"><svg><use href="#audio"/></svg><b id="masterName" style="font:inherit">Piano</b></button><input type="range" id="volume" min="0" max="100" value="78" aria-label="Volumen del piano"></div>
 <div class="volume"><div class="select"><select id="rhythm" aria-label="Acompañamiento"><option value="off">Sin ritmo</option><option value="click">Metrónomo</option><option value="drums">Batería</option></select><svg><path d="m4 7 6 6 6-6"/></svg></div><input type="range" id="rhythmVolume" min="0" max="100" value="55" aria-label="Volumen del metrónomo o la batería"></div>
 </div>
 <div class="transport">
@@ -295,7 +313,7 @@ main{min-height:660px}
 </div>
 <div class="tempo"><span>Tempo</span><div><button id="minus" aria-label="Bajar tempo">−</button><button id="speed" title="Volver a la velocidad inicial">100%</button><button id="plus" aria-label="Subir tempo">+</button><button id="unit" title="Mostrar pulsos por minuto" aria-label="Mostrar pulsos por minuto">PPM</button></div></div>
 </div>
-<footer><div><kbd>Espacio</kbd> Play / pausa <kbd>←</kbd><kbd>→</kbd> 5 s <kbd>↑</kbd><kbd>↓</kbd> Tempo</div><a href="https://www.youtube.com/watch?v=Z4FvewF6n4U" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="5" stroke="none" fill="currentColor"/><path d="M10 8l6 4-6 4z" stroke="none" fill="#111216"/></svg>Tutorial de Nacho Pozo</a></footer>
+<footer><div><kbd>Espacio</kbd> Play / pausa <kbd>←</kbd><kbd>→</kbd> 5 s <kbd>↑</kbd><kbd>↓</kbd> Tempo</div><span id="scoreInfo" hidden>Swing · Piano y melodía vocal instrumental</span><a id="tutorial" href="https://www.youtube.com/watch?v=Z4FvewF6n4U" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="5" stroke="none" fill="currentColor"/><path d="M10 8l6 4-6 4z" stroke="none" fill="#111216"/></svg>Tutorial de Nacho Pozo</a></footer>
 </main>
 <dialog id="midiPanel" aria-labelledby="midiTitle">
 <header><h2 id="midiTitle">Teclado MIDI · v6</h2><button id="midiClose" aria-label="Cerrar">×</button></header>
@@ -315,15 +333,15 @@ main{min-height:660px}
 </div>
 <label class="midiFold"><input type="checkbox" id="midiFold" checked> Subir una octava los graves por debajo de Do2</label>
 <p>En <b>FUNCTION</b> del LK-S250, activá <b>Key Light</b> y elegí <b>Listen</b> en <b>MIDIInNavigate</b>. Hacé coincidir los canales L y R con los de arriba.</p>
-<p>Dejá las dos manos activas en el reproductor para ver ambas guías. El Casio sigue sonando cuando tocás. El botón «Piano» controla el audio de la app.</p>
+<p id="trackHint">Dejá las dos manos activas en el reproductor para ver ambas guías. El Casio sigue sonando cuando tocás. El botón «Piano» controla el audio de la app.</p>
 <div class="midiRow"><button id="midiTry" disabled>Probar luces</button><button id="midiDone">Listo</button></div>
 </dialog>
 <aside id="themePanel" hidden aria-label="Colores">
 <header><h2 id="themeTitle">Colores</h2><button type="button" id="themeClose" aria-label="Cerrar">×</button></header>
 <div class="themeTabs" role="tablist" aria-label="Color primario">
 <button type="button" role="tab" id="tabBg" data-key="bg" aria-selected="true"><span class="themeDot" id="dotBg"></span>Fondo</button>
-<button type="button" role="tab" id="tabLeft" data-key="left" aria-selected="false"><span class="themeDot" id="dotLeft"></span>Izq.</button>
-<button type="button" role="tab" id="tabRight" data-key="right" aria-selected="false"><span class="themeDot" id="dotRight"></span>Der.</button>
+<button type="button" role="tab" id="tabLeft" data-key="left" aria-selected="false"><span class="themeDot" id="dotLeft"></span><b style="font:inherit" id="colorLeft">Izq.</b></button>
+<button type="button" role="tab" id="tabRight" data-key="right" aria-selected="false"><span class="themeDot" id="dotRight"></span><b style="font:inherit" id="colorRight">Der.</b></button>
 </div>
 <div class="hsvBox" id="hsvBox"><canvas id="hsvCanvas" aria-label="Saturación y brillo"></canvas><div class="hsvKnob" id="hsvKnob"></div></div>
 <div class="hsvSliders">
@@ -345,7 +363,7 @@ main{min-height:660px}
 <script>
 (()=>{
 // Ignacio Pozo's 2/4 piano arrangement. Time in quarter notes, MIDI pitches.
-const notes=[], sections=[], chords=[], bars=[];
+let notes=[], sections=[], chords=[], bars=[];
 let t=1.75;
 function section(name,start=t){sections.push({name,start})}
 function bar(n,chord){
@@ -468,12 +486,111 @@ function chorus(){
 }
 for(let i=0;i<2;i++){verse();bridge(33);chorus();bridge(58)}
 section('Final',t+2);bar(66,'D');R(0,3,d);L(0,3,oct(50))
-const duration=t+3.5
+let duration=t+3.5
 notes.sort((a,b)=>a.start-b.start||a.p-b.p)
 sections.forEach((s,i)=>s.end=sections[i+1]?.start??duration)
 
 
 
+// The vocal line and harmony come from the supplied single page. The piano
+// uses simple voicings of its chord symbols, without extending into the solo.
+function ceilingChart(){
+  const notes=[],bars=[],chords=[],duration=33*4
+  const sections=[{name:'A · 1–16',start:0,end:64},{name:'B · 17–24',start:64,end:96},{name:'C · 25–33',start:96,end:132}]
+  const swing=t=>Math.floor(t)+(t%1===.5?2/3:t%1)
+  // Each pair is a pitch and a written length in eighths. Zero is a rest,
+  // a negative pitch carries a tied note; triplets are already in real time.
+  let barNo=0
+  function measure(...pairs){
+    const start=barNo++*4
+    bars.push({start,n:barNo})
+    let unit=0
+    for(let i=0;i<pairs.length;i+=2){
+      const p=pairs[i],len=pairs[i+1]
+      const where=u=>start+(barNo===24&&u>=4?Math.round(u*3)/6:Number.isInteger(u)?swing(u/2):Math.round(u*3)/6)
+      const a=where(unit)
+      unit=Math.round((unit+len)*1e6)/1e6
+      if(Math.abs(unit-Math.round(unit))<.00001)unit=Math.round(unit)
+      const b=where(unit)
+      if(p<0){
+        const prev=notes.at(-1)
+        if(prev.p!==-p||Math.abs(prev.end-a)>.00001)throw Error('Ligadura en compás '+barNo)
+        prev.end=b
+      }else if(p)notes.push({p,start:a,end:b,hand:1,vel:1})
+    }
+    if(unit!==8)throw Error('Duración del compás '+barNo)
+  }
+  // A
+  measure(0,1,77,3,74,1,72,1,69,1,65,1)
+  measure(67,1,69,1,65,1,67,3,0,2)
+  measure(0,1,67,1,0,1,65,1,64,2,65,2)
+  measure(69,2,72,1,75,3,77,1,74,1)
+  measure(-74,4,0,2,76,2/3,77,2/3,79,2/3)
+  measure(72,2,70,1,69,3,0,2)
+  measure(0,1,74,2,72,1,74,4)
+  measure(0,1,74,2,72,1,74,1,79,1,74,2/3,72,2/3,74,2/3)
+  measure(-74,2,72,2,77,4)
+  measure(-77,2,76,1,74,1,72,1,69,1,65,1,66,1)
+  measure(67,1,65,1,64,1,62,1,64,1,65,1,67,1,64,1)
+  measure(60,2,0,1,72,1,71,2,65,1,70,1)
+  measure(-70,4,0,1,72,3)
+  measure(-72,1,69,3,0,4)
+  measure(0,1,68,1,0,1,65,1,67,1,68,1,69,1,65,1)
+  measure(-65,6,0,2)
+  // B
+  measure(0,1,67,1,0,2,0,1,78,1,0,2)
+  measure(79,3,77,1,79,1,77,1,76,1,74,1)
+  measure(77,1,69,1,70,1,72,5)
+  measure(-72,2,0,6)
+  measure(0,1,79,7)
+  measure(-79,2,0,1,77,1,79,1,77,3)
+  measure(0,4,76,1,79,1,77,1,74,1)
+  measure(70,1,72,1,74,1,77,1,76,1/3,77,1/3,76,1/3,74,1,72,1/3,74,1/3,72,1/3,70,1)
+  // C and the final chord
+  measure(69,1,60,3,62,2,0,1,64,1)
+  measure(65,2,72,4,69,1,65,1)
+  measure(67,1,69,1,65,1,67,3,0,1,69,1)
+  measure(72,1,74,1,75,1,74,3,0,2)
+  measure(0,1,74,3,76,3,79,1)
+  measure(-79,3,78,5)
+  measure(0,1,77,1,74,1,70,1,76,1,74,1,76,1,77,1)
+  measure(0,1,72,1,0,1,75,1,0,1,73,1,0,1,72,1)
+  measure(-72,2,0,6)
+  const shapes={
+    'Fmaj7':[41,48,52,57], 'F9/E':[40,45,51,55], 'A7♭9':[45,49,55,58],
+    'Dm7':[38,48,53,57], 'F7/C':[36,45,51,53], 'F7/B':[47,51,53,57],
+    'B♭maj7':[46,50,53,57], 'Bdim7':[47,50,53,56], 'Am7':[45,48,52,55],
+    'D7♭9':[38,48,51,54], 'Gm7':[43,50,53,58], 'C7':[36,46,52,55],
+    'F9':[41,45,51,55], 'D7':[38,48,54,57], 'G7':[43,47,50,53],
+    'F7':[41,48,51,57], 'D13':[38,48,54,59], 'Cm7':[36,46,51,55],
+    'B♭m7':[46,49,53,56], 'E♭9':[39,49,53,55], 'F7♯9':[41,45,51,56],
+    'C7♯9':[36,46,51,52]
+  }
+  const chart=[
+    ['Fmaj7',2,'F9/E',3,'A7♭9'],['Dm7',2,'F7/C',3,'F7/B'],['B♭maj7',2,'Bdim7'],['Am7',2,'D7♭9'],
+    ['Gm7',2,'C7'],['F9',2,'D7'],['G7',2,'C7'],['Am7',1.5,'D7',2,'Gm7',3,'C7'],
+    ['Fmaj7',2,'F9/E',3,'A7♭9'],['Dm7',2,'F7'],['B♭maj7',2,'Bdim7'],['Am7',2,'D13'],
+    ['Gm7',2,'C7'],['F9',2,'D7♭9'],['Gm7',2,'C7'],['F9',2,'Cm7',3,'F7'],
+    ['B♭maj7'],['B♭m7',2,'E♭9'],['Fmaj7'],['Cm7',2,'F7♯9'],
+    ['B♭maj7'],['B♭m7',2,'E♭9'],['Am7',2,'D7'],['Gm7',2,'C7'],
+    ['Fmaj7',2,'F9/E',3,'A7♭9'],['Dm7',2,'F7/C',3,'F7'],['B♭maj7',2,'Bdim7'],['Am7',2,'D7♭9'],
+    ['Gm7'],['C7'],['F9',2,'Dm7'],['Gm7',2,'C7♯9'],['Fmaj7']
+  ]
+  chart.forEach((row,i)=>{
+    for(let j=0;j<row.length;j+=2){
+      const name=row[j],start=i*4+swing(j?row[j-1]:0),stop=i*4+swing(row[j+1]??4)
+      chords.push({name,start})
+      const end=start+(stop-start)*(i===32?.84:.89)
+      for(const p of shapes[name])notes.push({p,start,end,hand:0,vel:.76})
+    }
+  })
+  notes.sort((a,b)=>a.start-b.start||a.p-b.p)
+  return {notes,bars,chords,sections,duration,bpm:132,beats:4,artist:'Chet Baker',title:'Dancing on the Ceiling',labels:['Piano','Melodía'],modes:['both','audio'],on:[true,true]}
+}
+
+let songIndex=0
+const songs=[{title:'Canción de dos por tres',artist:'Charly García',notes,sections,chords,bars,duration,bpm:62,beats:2,labels:['Izquierda','Derecha'],modes:['both','quiet'],on:[true,true]},ceilingChart()]
+let song=songs[0]
 let ctx,master,room
 const voices=new Set(),waves=new Map()
 function audioInit(){
@@ -515,6 +632,23 @@ function wave(p,layer){
 function strike(n,start,seconds,age=0){
   const p=n.p,f=440*2**((p-69)/12)
   const v=ctx.createGain(),voice={v,os:[],n,start}
+  if(songIndex===1&&n.hand===1&&n.start!=null){
+    // A sustained, soft guide tone distinguishes the sung pitches from the chords.
+    const len=Math.max(.035,seconds)
+    v.connect(master);v.connect(room);voices.add(voice)
+    const level=.099*n.vel
+    v.gain.setValueAtTime(0,start)
+    v.gain.linearRampToValueAtTime(level,start+Math.min(.022,len*.3))
+    v.gain.setValueAtTime(level,start+len*.90)
+    v.gain.setTargetAtTime(.00001,start+len*.90,.023)
+    for(const [ratio,amp] of [[1,1],[2,.24],[3,.12],[4,.035]]){
+      const osc=ctx.createOscillator(),g=ctx.createGain()
+      osc.frequency.value=f*ratio;g.gain.value=amp
+      osc.connect(g).connect(v);osc.start(start);osc.stop(start+len+.18);voice.os.push(osc)
+    }
+    voice.os[0].onended=()=>{voices.delete(voice);v.disconnect()}
+    return voice
+  }
   const level=(n.hand?.113:.084)*n.vel*(p<44?1.12:1)
   v.connect(master);v.connect(room);voices.add(voice)
   const len=Math.max(.034,seconds),release=Math.min(.14,.04+20/f)
@@ -608,18 +742,30 @@ function cancelRhythm(futureOnly=false){
 }
 // Keep the pickup aligned with the first downbeat of Pozo's 2/4 score.
 function cueRhythm(x,exclusive=false){
-  stepIndex=Math.ceil((x-bars[0].start)*4+(exclusive?1e-7:-1e-7))
+  stepIndex=Math.ceil((x-bars[0].start)*(songIndex?3:4)+(exclusive?1e-7:-1e-7))
 }
 function scheduleRhythm(x,rate,limit){
   const mode=$('rhythm').value
   if(mode!=='click'&&mode!=='drums')return
   for(;;){
-    const beat=bars[0].start+stepIndex/4
+    const beat=bars[0].start+stepIndex/(songIndex?3:4)
     if(beat>=limit||beat>x+rate*.12)return
     const k=stepIndex++,step=(k%8+8)%8
     const when=anchor+(beat-origin)/rate
     if(when<ctx.currentTime-.04)continue
     const at=Math.max(ctx.currentTime,when)
+    if(songIndex){
+      const division=k%12
+      if(mode==='click'){
+        if(division%3===0)hit(division?'tick':'accent',at,division?.69:.92)
+      }else{
+        if(division%3===0)hit('hat',at,.46)
+        if(division===5||division===11)hit('hat',at,.32)
+        if(division===3||division===9)hit('snare',at,.32)
+        if(division===0||division===6)hit('kick',at,.48)
+      }
+      continue
+    }
     if(mode==='click'){
       if(step===0||step===4)hit(step?'tick':'accent',at,step?.69:.92)
       continue
@@ -746,7 +892,7 @@ const midiGuide=(()=>{
     savedPiano=null
   }
   function describe(){
-    return 'Izquierda con '+labels[modes[0]]+'. Derecha con '+labels[modes[1]]+'.'
+    return song.labels[0]+' con '+labels[modes[0]]+'. '+song.labels[1]+' con '+labels[modes[1]]+'.'
   }
   function showMode(hand){
     const side=hand?'R':'L'
@@ -944,7 +1090,7 @@ const midiGuide=(()=>{
         send(key,true,start+i*540,39);send(key,false,start+i*540+410)
       })
       testTimer=setTimeout(()=>{testTimer=0;stop()},3400)
-      status('Prueba de izquierda y después derecha. '+describe())
+      status((songIndex?'Prueba de piano y después melodía. ':'Prueba de izquierda y después derecha. ')+describe())
     }catch(error){lost(error)}
   }
   function init(){
@@ -984,26 +1130,34 @@ const midiGuide=(()=>{
     window.addEventListener('pageshow',()=>{try{setGuideSound()}catch(error){lost(error)}})
     list();reflect()
   }
-  return {init,pump,sync,stop,percussion,cancelPercussion,rhythmGain}
+  function loadParts(choices){
+    modes.splice(0,2,...choices)
+    showMode(0);showMode(1)
+    if(!out)return
+    try{setGuideSound();compile();next=0;status(describe())}catch(error){lost(error)}
+  }
+  return {init,pump,sync,stop,percussion,cancelPercussion,rhythmGain,loadParts,getModes:()=>modes.slice()}
 })()
 
 
 const $=id=>document.getElementById(id),clamp=(x,a,b)=>Math.min(b,Math.max(a,x))
-const base=62/60,enabled=[true,true],colors=['#64e7c1','#bcaaff'],names=['Do','Do♯','Re','Re♯','Mi','Fa','Fa♯','Sol','Sol♯','La','La♯','Si']
-const name=p=>names[p%12],black=p=>name(p).includes('♯')
+let base=song.bpm/60
+const enabled=[true,true],colors=['#64e7c1','#bcaaff'],names=['Do','Do♯','Re','Re♯','Mi','Fa','Fa♯','Sol','Sol♯','La','La♯','Si']
+const displayFlat=p=>songIndex===1&&[1,3,10].includes(p%12)
+const name=p=>displayFlat(p)?({1:'Re♭',3:'Mi♭',10:'Si♭'})[p%12]:names[p%12],black=p=>names[p%12].includes('♯')
 let playing=false,pos=0,anchor=0,origin=0,index=0,percent=100,loop=false,oldVolume=78,frame=0
 let ppm=false,selected=0,from=0,to=sections[0].end
-let pulses=62
+let pulses=song.bpm
 const bps=()=>pulses/60
 const clock=()=>playing?origin+Math.max(0,ctx.currentTime-anchor)*bps():pos
 const current=x=>Math.max(0,sections.findLastIndex(s=>s.start<=x))
-const fmt=x=>Math.floor(x/base/60)+':'+String(Math.floor(x/base)%60).padStart(2,'0')
+const fmt=x=>{const s=Math.floor(x/base+1e-8);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
 const icon=(id,key,title)=>{const el=$(id);el.querySelector('use').setAttribute('href','#'+key);el.title=title;el.setAttribute('aria-label',title)}
 const progress=el=>el.style.setProperty('--pr',100*el.value/el.max+'%')
 const volumeLevel=()=>Math.pow($('volume').value/100,1.65)*.87
 function volume(){
   if(master)master.gain.setTargetAtTime(volumeLevel(),ctx.currentTime,.01)
-  icon('mute',volumeLevel()?'audio':'silent',volumeLevel()?'Silenciar piano':'Activar piano')
+  icon('mute',volumeLevel()?'audio':'silent',songIndex?(volumeLevel()?'Silenciar mezcla':'Activar mezcla'):(volumeLevel()?'Silenciar piano':'Activar piano'))
   progress($('volume'))
 }
 $('volume').oninput=volume
@@ -1026,6 +1180,9 @@ rhythm.onchange=()=>{
 rhythmVolume.disabled=rhythm.value==='off'
 rhythmVolume.oninput()
 const seek=$('seek'),parts=$('parts')
+function buildSections(){
+parts.replaceChildren()
+$('marks').replaceChildren()
 seek.max=duration;$('total').textContent=fmt(duration)
 sections.forEach((s,i)=>{
   parts.add(new Option(s.name+(i>=8&&i<13?' · 2ª vuelta':''),i))
@@ -1034,6 +1191,9 @@ sections.forEach((s,i)=>{
 const customOption=new Option('Custom','custom')
 customOption.disabled=true
 parts.add(customOption)
+parts.value="0"
+}
+buildSections()
 const bounds=$('bounds'),pins=[$('startPin'),$('endPin')],gap=.01
 const pct=x=>100*x/duration+'%'
 function stamp(x){
@@ -1175,13 +1335,13 @@ function displayTempo(){
 $('unit').onclick=()=>{ppm=!ppm;displayTempo()}
 function tempo(delta){
   pos=clamp(clock(),0,duration)
-  if(!delta){percent=100;pulses=62}
+  if(!delta){percent=100;pulses=song.bpm}
   else if(ppm){
-    pulses=clamp(pulses+Math.sign(delta),16,93)
-    percent=pulses===16?25:Math.round(100*pulses/62)
+    pulses=clamp(pulses+Math.sign(delta),Math.round(song.bpm*.25),Math.round(song.bpm*1.5))
+    percent=pulses===Math.round(song.bpm*.25)?25:Math.round(100*pulses/song.bpm)
   }else{
     percent=clamp(percent+delta,25,150)
-    pulses=Math.round(62*percent/100)
+    pulses=Math.round(song.bpm*percent/100)
   }
   displayTempo()
   $('minus').disabled=percent===25;$('plus').disabled=percent===150
@@ -1258,7 +1418,7 @@ $('full').onclick=async()=>{
 }
 document.addEventListener('fullscreenchange',fullIcon)
 document.addEventListener('keydown',e=>{
-  if($('midiPanel').open||e.altKey||e.metaKey||e.ctrlKey||(e.target&&e.target.closest&&e.target.closest('#themePanel')&&e.code!=='Space')||e.target===parts||e.target===rhythm||
+  if($('midiPanel').open||e.altKey||e.metaKey||e.ctrlKey||(e.target&&e.target.closest&&e.target.closest('#themePanel')&&e.code!=='Space')||e.target===parts||e.target===rhythm||e.target===$('songChoice')||
      (e.code==='Space'&&e.target?.id?.startsWith('quick')&&e.target.matches(':focus-visible')))return
   let key={Space:'play',ArrowLeft:'back',ArrowRight:'forward',ArrowUp:'plus',ArrowDown:'minus',Home:'home'}[e.code]
   if(!key)return
@@ -1277,7 +1437,7 @@ function resize(){
 }
 function keyboard(){
   const narrow=W<740
-  const start=narrow&&pos<49.75?36:28, last=narrow&&pos>=49.75?83:84
+  const start=songIndex?36:narrow&&pos<49.75?36:28, last=songIndex?84:narrow&&pos>=49.75?83:84
   const id=start+':'+last
   if(id===layout)return
   layout=id;keys=new Map()
@@ -1320,10 +1480,10 @@ function draw(){
     if(dark){c.fillStyle=themeVars.laneDark;c.fillRect(x-w/2,0,w,Y)}
     else{c.fillStyle=p%12===0?themeVars.laneOct:themeVars.laneLine;c.fillRect(Math.round(x-w/2),0,1,Y)}
   }
-  for(let i=Math.ceil(pos-1.75);i<pos+horizon;i++){
-    const beat=i+1.75,y=Math.round(Y-(beat-pos)*ppb)
-    c.fillStyle=i%2?themeVars.gridSoft:themeVars.gridBeat;c.fillRect(0,y,W,1)
-    if(i>=0&&i%2===0&&bars[i/2]&&W>600)label(bars[i/2].n,16,y-12,12,themeVars.barNum)
+  for(let i=Math.ceil(pos-bars[0].start);i<pos+horizon;i++){
+    const beat=i+bars[0].start,y=Math.round(Y-(beat-pos)*ppb)
+    c.fillStyle=i%song.beats?themeVars.gridSoft:themeVars.gridBeat;c.fillRect(0,y,W,1)
+    if(i>=0&&i%song.beats===0&&bars[i/song.beats]&&W>600)label(bars[i/song.beats].n,16,y-12,12,themeVars.barNum)
   }
   for(const n of notes){
     if(n.start>pos+horizon)break
@@ -1642,23 +1802,23 @@ const staffView=(()=>{
     const minBeat=pos-beatsBehind,maxBeat=pos+beatsAhead+1
     cx.save()
     cx.beginPath();cx.rect(playX-pxPerBeat*beatsBehind,0,SW,SH);cx.clip()
-    for(let i=Math.floor(minBeat-1.75);i<=Math.ceil(maxBeat);i++){
-      const beat=i+1.75
+    for(let i=Math.floor(minBeat-bars[0].start);i<=Math.ceil(maxBeat);i++){
+      const beat=i+bars[0].start
       if(beat<minBeat||beat>maxBeat)continue
       const x=Math.round(xFor(beat))+.5
       if(x<leftPad+clefArea*.6)continue
-      const isBar=i>=0&&i%2===0
+      const isBar=i>=0&&i%song.beats===0
       cx.strokeStyle=isBar?(light?'rgba(20,24,36,.28)':'rgba(255,255,255,.22)'):(light?'rgba(20,24,36,.07)':'rgba(255,255,255,.06)')
       cx.lineWidth=isBar?1.15:.8
       cx.beginPath()
       if(isBar){cx.moveTo(x,trebleTop);cx.lineTo(x,bassBot)}
       else{cx.moveTo(x,trebleTop);cx.lineTo(x,trebleBot);cx.moveTo(x,bassTop);cx.lineTo(x,bassBot)}
       cx.stroke()
-      if(isBar&&bars[i/2]){
+      if(isBar&&bars[i/song.beats]){
         cx.fillStyle=themeVars.barNum
         cx.font='600 '+Math.max(9,Math.round(g*1.25))+'px "Segoe UI",sans-serif'
         cx.textAlign='left';cx.textBaseline='bottom'
-        cx.fillText(bars[i/2].n,x+3,trebleTop-2)
+        cx.fillText(bars[i/song.beats].n,x+3,trebleTop-2)
       }
     }
 
@@ -1677,7 +1837,7 @@ const staffView=(()=>{
       for(const n of visibleNotes){
         const isActive=n.start<=pos&&n.end>pos&&enabled[n.hand]
         if((pass===1)!==isActive)continue
-        const step=stepOf(n.p),y=yFor(step,n.hand),x=xFor(n.start)
+        const clef=songIndex&&n.p>=60?1:n.hand,step=stepOf(n.p)+(displayFlat(n.p)?1:0),y=yFor(step,clef),x=xFor(n.start)
         if(x<leftPad+clefArea*.5||x>SW+24)continue
         const col=colors[n.hand]
         const alpha=!enabled[n.hand]?.14:isActive?1:n.end<=pos?.28:.68
@@ -1690,7 +1850,7 @@ const staffView=(()=>{
         cx.strokeStyle=isActive?col:(light?'rgba(20,24,36,.42)':'rgba(255,255,255,.35)')
         cx.lineWidth=1
         cx.beginPath()
-        if(n.hand===1){
+        if(clef===1){
           if(step<=35)for(let s=35;s>=step;s-=2){const ly=Math.round(yFor(s,1))+.5;cx.moveTo(x-rx-2.5,ly);cx.lineTo(x+rx+2.5,ly)}
           if(step>=47)for(let s=47;s<=step;s+=2){const ly=Math.round(yFor(s,1))+.5;cx.moveTo(x-rx-2.5,ly);cx.lineTo(x+rx+2.5,ly)}
         }else{
@@ -1714,11 +1874,11 @@ const staffView=(()=>{
           cx.fillStyle=isActive?col:(light?'#262936':'#d8dae6')
           cx.font='700 '+Math.max(10,Math.round(g*1.45))+'px "Segoe UI",sans-serif'
           cx.textAlign='right';cx.textBaseline='middle'
-          cx.fillText('♯',x-rx-1.2,y+.5)
+          cx.fillText(displayFlat(n.p)?'♭':'♯',x-rx-1.2,y+.5)
         }
 
         // Stem
-        const up=n.hand===1?step<41:step<29
+        const up=clef===1?step<41:step<29
         const stemLen=g*2.55
         cx.strokeStyle=col
         cx.lineWidth=isActive?1.7:1.25
@@ -1783,9 +1943,9 @@ const staffView=(()=>{
     cx.font='700 '+Math.max(10,Math.round(g*1.95))+'px Georgia,serif'
     cx.textAlign='center';cx.textBaseline='middle'
     const tsX=leftPad+g*4.9
-    cx.fillText('2',tsX,trebleTop+g)
+    cx.fillText(String(song.beats),tsX,trebleTop+g)
     cx.fillText('4',tsX,trebleTop+g*3)
-    cx.fillText('2',tsX,bassTop+g)
+    cx.fillText(String(song.beats),tsX,bassTop+g)
     cx.fillText('4',tsX,bassTop+g*3)
 
     // Playhead cursor line
@@ -1806,6 +1966,61 @@ const staffView=(()=>{
   }
   return {init,draw:drawStaff}
 })()
+function switchSong(id){
+  if(id===songIndex)return
+  if(playing)toggle(false)
+  midiGuide.stop()
+  stopSound()
+  song.on=enabled.slice()
+  song.modes=midiGuide.getModes()
+  songIndex=id;song=songs[id]
+  ;({notes,sections,chords,bars,duration}=song)
+  base=song.bpm/60
+  enabled.splice(0,2,...song.on)
+  origin=pos=index=selected=from=0
+  to=sections[0].end
+  resume=dragging=false
+  manual=null;layout=''
+  $('songChoice').value=String(id)
+  $('songTitle').textContent=song.title
+  $('artist').textContent=song.artist
+  document.title=song.title+' · Piano'
+  $('tutorial').hidden=!!id
+  $('scoreInfo').hidden=!id
+  $('trackHint').textContent=id?'Piano usa el canal izquierdo y Melodía el derecho. Podés activar o silenciar cada pista desde el reproductor.':'Dejá las dos manos activas en el reproductor para ver ambas guías. El Casio sigue sonando cuando tocás. El botón «Piano» controla el audio de la app.'
+  $('masterName').textContent=id?'Mezcla':'Piano'
+  $('volume').setAttribute('aria-label',id?'Volumen de la mezcla en la app':'Volumen del piano')
+  for(const [i,side] of ['L','R'].entries()){
+    const label=song.labels[i],button=$(i?'right':'left'),full=id?label:i?'Mano derecha':'Mano izquierda'
+    $(i?'labelR':'labelL').textContent=label
+    $(i?'rightMode':'leftMode').textContent=full
+    button.title='Activar o silenciar '+full.toLowerCase()
+    button.setAttribute('aria-pressed',enabled[i])
+    $('group'+side).setAttribute('aria-label','MIDI de '+full.toLowerCase())
+    $('midi'+side).setAttribute('aria-label','Canal de '+full.toLowerCase())
+    $(i?'colorRight':'colorLeft').textContent=id?label:i?'Der.':'Izq.'
+    for(const [type,description] of [['Quiet','Solo luces'],['Audio','Solo sonido'],['Both','Luces y sonido']]){
+      const b=$('quick'+type+side)
+      b.title=label+' · '+description
+      b.setAttribute('aria-label',label+', '+description.toLowerCase())
+    }
+  }
+  buildSections()
+  // Do not send a held piano chord when switching songs while paused.
+  loop=false
+  bounds.classList.remove('active')
+  $('loop').setAttribute('aria-pressed',false)
+  $('loop').title='Repetir selección';$('loop').setAttribute('aria-label',$('loop').title)
+  $('home').title='Volver al principio';$('home').setAttribute('aria-label',$('home').title)
+  paintBounds()
+  tempo(0)
+  volume()
+  midiGuide.loadParts(song.modes)
+  draw()
+}
+$('songChoice').onchange=e=>{switchSong(Number(e.target.value));e.target.blur()}
+$('songChoice').value='0'
+
 themeManager.init()
 staffView.init()
 midiGuide.init()
